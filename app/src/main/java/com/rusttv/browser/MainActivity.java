@@ -814,7 +814,7 @@ public final class MainActivity extends Activity {
         new Thread(() -> {
             StringBuilder sb = new StringBuilder();
             try (BufferedReader br = new BufferedReader(
-                    new InputStreamReader(new FileInputStream(f), StandardCharsets.UTF_8)) {
+                    new InputStreamReader(new FileInputStream(f), StandardCharsets.UTF_8))) {
                 String line;
                 int lines = 0;
                 while ((line = br.readLine()) != null && lines < 50_000 && sb.length() < 4_000_000) {
