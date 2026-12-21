@@ -69,6 +69,6 @@ package() {
   "$BT/apksigner" verify "dist/${name}.apk"
   ls -lh "dist/${name}.apk"
 }
-package BraveRustTV-armeabi-v7a armeabi-v7a
-package BraveRustTV-arm64-v8a arm64-v8a
-package BraveRustTV-universal armeabi-v7a arm64-v8a
+package BraveRust-armeabi-v7a armeabi-v7a
+package BraveRust-arm64-v8a arm64-v8a
+package BraveRust-universal armeabi-v7a arm64-v8a

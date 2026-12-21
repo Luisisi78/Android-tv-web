@@ -1,11 +1,11 @@
 package com.rusttv.brave;
 
 import android.app.Activity;
+import android.app.AlertDialog;
 import android.content.Intent;
 import android.graphics.Color;
 import android.net.Uri;
 import android.os.Bundle;
-import android.view.KeyEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.webkit.CookieManager;
@@ -25,7 +25,7 @@ import java.io.ByteArrayInputStream;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Navegador Android TV: Chromium precompilado (System WebView) + Rust Core. */
+/** Navegador Android (telefono): Chromium precompilado (System WebView) + Rust Core. */
 public class MainActivity extends Activity {
     private static final String HOME = "https://search.brave.com/";
     private static final String DESKTOP_UA =
@@ -37,6 +37,7 @@ public class MainActivity extends Activity {
     private FrameLayout container;
     private EditText address;
     private TextView status;
+    private Button tabsBtn;
     private View customView;
     private WebChromeClient.CustomViewCallback customCallback;
 
@@ -48,30 +49,31 @@ public class MainActivity extends Activity {
         root.setOrientation(LinearLayout.VERTICAL);
         root.setBackgroundColor(Color.rgb(17, 17, 17));
 
-        LinearLayout bar = new LinearLayout(this);
-        bar.setOrientation(LinearLayout.HORIZONTAL);
-        bar.addView(btn("<", v -> { if (web().canGoBack()) web().goBack(); }));
-        bar.addView(btn(">", v -> { if (web().canGoForward()) web().goForward(); }));
-        bar.addView(btn("R", v -> web().reload()));
-        bar.addView(btn("Inicio", v -> web().loadUrl(HOME)));
-        address = new EditText(this);
-        address.setSingleLine(true);
-        address.setTextColor(Color.WHITE);
-        address.setHint("Buscar o escribir dirección");
-        address.setOnEditorActionListener((v, id, e) -> { go(address.getText().toString()); return true; });
-        bar.addView(address, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        bar.addView(btn("Ir", v -> go(address.getText().toString())));
-        bar.addView(btn("+Pestana", v -> newTab(HOME)));
-        bar.addView(btn("Desktop", v -> toggleDesktop()));
-        root.addView(bar);
-
         status = new TextView(this);
         status.setTextColor(Color.LTGRAY);
+        status.setTextSize(12);
         root.addView(status);
 
         container = new FrameLayout(this);
         root.addView(container, new LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+
+        LinearLayout bar = new LinearLayout(this);
+        bar.setOrientation(LinearLayout.HORIZONTAL);
+        bar.setPadding(4, 4, 4, 4);
+        bar.addView(btn("\u2039", v -> { if (web().canGoBack()) web().goBack(); }));
+        bar.addView(btn("\u203a", v -> { if (web().canGoForward()) web().goForward(); }));
+        address = new EditText(this);
+        address.setSingleLine(true);
+        address.setTextColor(Color.WHITE);
+        address.setHint("Buscar o escribir direccion");
+        address.setSelectAllOnFocus(true);
+        address.setOnEditorActionListener((v, id, e) -> { go(address.getText().toString()); return true; });
+        bar.addView(address, new LinearLayout.LayoutParams(0, dp(48), 1f));
+        tabsBtn = btn("1", v -> showTabs());
+        bar.addView(tabsBtn);
+        bar.addView(btn("\u22ee", v -> showMenu()));
+        root.addView(bar);
         setContentView(root);
 
         String start = HOME;
@@ -81,12 +83,55 @@ public class MainActivity extends Activity {
         updateStatus();
     }
 
+    private int dp(int v) { return (int) (v * getResources().getDisplayMetrics().density); }
+
     private Button btn(String text, View.OnClickListener listener) {
         Button b = new Button(this);
         b.setText(text);
-        b.setFocusable(true);
+        b.setMinWidth(dp(48));
+        b.setMinHeight(dp(48));
+        b.setTextSize(18);
         b.setOnClickListener(listener);
         return b;
+    }
+
+    private void showMenu() {
+        String[] items = {"Recargar", "Inicio", "Nueva pestana", "Cerrar pestana",
+            desktop ? "Modo movil" : "Modo desktop", "Compartir enlace"};
+        new AlertDialog.Builder(this).setTitle("BraveRust").setItems(items, (d, i) -> {
+            switch (i) {
+                case 0: web().reload(); break;
+                case 1: web().loadUrl(HOME); break;
+                case 2: newTab(HOME); break;
+                case 3: closeTab(); break;
+                case 4: toggleDesktop(); break;
+                default:
+                    Intent share = new Intent(Intent.ACTION_SEND);
+                    share.setType("text/plain");
+                    share.putExtra(Intent.EXTRA_TEXT, web().getUrl());
+                    startActivity(Intent.createChooser(share, "Compartir"));
+                    break;
+            }
+        }).show();
+    }
+
+    private void showTabs() {
+        String[] items = new String[tabs.size() + 1];
+        for (int i = 0; i < tabs.size(); i++) {
+            String t = tabs.get(i).getTitle();
+            items[i] = (i == current ? "\u25cf " : "") + (t == null || t.isEmpty() ? tabs.get(i).getUrl() : t);
+        }
+        items[tabs.size()] = "+ Nueva pestana";
+        new AlertDialog.Builder(this).setTitle("Pestanas").setItems(items, (d, i) -> {
+            if (i == tabs.size()) newTab(HOME); else showTab(i);
+        }).show();
+    }
+
+    private void closeTab() {
+        if (tabs.size() <= 1) { web().loadUrl(HOME); return; }
+        WebView old = tabs.remove(current);
+        old.destroy();
+        showTab(Math.max(0, current - 1));
     }
 
     private void newTab(String url) {
@@ -171,46 +216,24 @@ public class MainActivity extends Activity {
             w.getSettings().setUserAgentString(desktop ? DESKTOP_UA : null);
             w.reload();
         }
-        Toast.makeText(this, desktop ? "Modo desktop" : "Modo TV/movil", Toast.LENGTH_SHORT).show();
+        Toast.makeText(this, desktop ? "Modo desktop" : "Modo movil", Toast.LENGTH_SHORT).show();
         updateStatus();
     }
 
     private void updateStatus() {
         int domains = 0;
         try { domains = RustCore.blockedDomainCount(); } catch (Throwable ignored) { }
+        if (tabsBtn != null) tabsBtn.setText(String.valueOf(tabs.size()));
         status.setText("Pestana " + (current + 1) + "/" + tabs.size()
             + "  |  anuncios/trackers bloqueados: " + blocked
             + "  |  Rust Core: " + domains + " dominios"
             + (desktop ? "  |  desktop" : ""));
     }
 
-    @Override public boolean dispatchKeyEvent(KeyEvent e) {
-        if (e.getAction() == KeyEvent.ACTION_DOWN) {
-            switch (e.getKeyCode()) {
-                case KeyEvent.KEYCODE_DPAD_DOWN: web().scrollBy(0, 300); return true;
-                case KeyEvent.KEYCODE_DPAD_UP: web().scrollBy(0, -300); return true;
-                case KeyEvent.KEYCODE_DPAD_LEFT:
-                    if (getCurrentFocus() == web()) { web().scrollBy(-200, 0); return true; } break;
-                case KeyEvent.KEYCODE_DPAD_RIGHT:
-                    if (getCurrentFocus() == web()) { web().scrollBy(200, 0); return true; } break;
-                case KeyEvent.KEYCODE_TAB:
-                    if (tabs.size() > 1) showTab((current + 1) % tabs.size());
-                    return true;
-                default: break;
-            }
-        }
-        return super.dispatchKeyEvent(e);
-    }
-
     @Override public void onBackPressed() {
         if (customView != null) { web().getWebChromeClient().onHideCustomView(); return; }
         if (web().canGoBack()) { web().goBack(); return; }
-        if (tabs.size() > 1) {
-            WebView old = tabs.remove(current);
-            old.destroy();
-            showTab(Math.max(0, current - 1));
-            return;
-        }
+        if (tabs.size() > 1) { closeTab(); return; }
         super.onBackPressed();
     }
 

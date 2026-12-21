@@ -1,18 +1,18 @@
-# Brave Rust TV — Chromium precompilado + Rust Core
+# BraveRust — Chromium precompilado + Rust Core
 
-Navegador Android TV funcional: motor de render Chromium precompilado
+Navegador Android (telefono) funcional: motor de render Chromium precompilado
 (Android System WebView, el Chromium del sistema) + Rust Core
 (`components/brave_android_rust`) con bloqueo de anuncios/trackers por JNI,
 consultado en cada petición (`shouldInterceptRequest`), con contador en pantalla.
 
 **Limitación honesta:** no es Brave/Chromium completo compilado desde fuente;
 es WebView (Chromium precompilado del sistema) + Rust. No incluye las
-funciones internas de Brave (wallet, rewards, sync, Leo) en la app TV; el
+funciones internas de Brave (wallet, rewards, sync, Leo) en la app; el
 crate conserva la validación de wallet migrada y el parche para brave-core.
 
-- APKs: workflow **Build APK** genera `BraveRustTV-armeabi-v7a.apk` (TV 32-bit),
-  `BraveRustTV-arm64-v8a.apk` y universal, sin Gradle (javac/d8/aapt2 + NDK).
-- UI TV: barra de direcciones/búsqueda, atrás/adelante/recargar, pestañas,
+- APKs: workflow **Build APK** genera `BraveRust-armeabi-v7a.apk` (32-bit),
+  `BraveRust-arm64-v8a.apk` y universal, sin Gradle (javac/d8/aapt2 + NDK).
+- UI tactil (telefono): barra inferior: barra de direcciones/búsqueda, atrás/adelante/recargar, pestañas,
   modo desktop, video pantalla completa, scroll con D-pad.
 - El resto de este README describe el bundle de migración a brave-core.
 
