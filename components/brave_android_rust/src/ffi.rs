@@ -2,7 +2,7 @@
 use std::ffi::{CStr, CString};
 use std::os::raw::c_char;
 
-use crate::{has_hidden_characters, unicode_escape};
+use crate::{adblock, has_hidden_characters, unicode_escape};
 
 /// Checks one UTF-8 message for hidden/non-printable characters.
 /// Null pointers are treated as empty input.
@@ -47,4 +47,29 @@ pub unsafe extern "C" fn brave_android_rust_string_free(value: *mut c_char) {
     if !value.is_null() {
         drop(CString::from_raw(value));
     }
+}
+
+/// JNI: com.rusttv.brave.RustCore.shouldBlock(url, pageUrl)
+#[no_mangle]
+pub extern "system" fn Java_com_rusttv_brave_RustCore_shouldBlock(
+    mut env: jni::JNIEnv,
+    _class: jni::objects::JClass,
+    url: jni::objects::JString,
+    page_url: jni::objects::JString,
+) -> jni::sys::jboolean {
+    let url: String = env.get_string(&url).map(Into::into).unwrap_or_default();
+    let page: String = env
+        .get_string(&page_url)
+        .map(Into::into)
+        .unwrap_or_default();
+    adblock::should_block(&url, &page) as jni::sys::jboolean
+}
+
+/// JNI: com.rusttv.brave.RustCore.blockedDomainCount()
+#[no_mangle]
+pub extern "system" fn Java_com_rusttv_brave_RustCore_blockedDomainCount(
+    _env: jni::JNIEnv,
+    _class: jni::objects::JClass,
+) -> jni::sys::jint {
+    adblock::blocked_domain_count() as jni::sys::jint
 }

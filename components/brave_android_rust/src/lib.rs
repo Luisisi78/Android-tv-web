@@ -3,6 +3,7 @@
 //! String handling intentionally follows Java UTF-16 code-unit semantics so wallet
 //! message previews remain byte-for-byte compatible with the existing Android UI.
 
+pub mod adblock;
 pub mod wallet_validation;
 
 /// True when any non-empty input contains a non-printable ASCII or non-ASCII
