@@ -1,0 +1,65 @@
+name: Build Brave Android APK
+on:
+  workflow_dispatch:
+    inputs:
+      target_arch:
+        description: Android target architecture
+        required: true
+        type: choice
+        options: [arm64, arm, x64, x86]
+        default: arm64
+      brave_core_ref:
+        description: Brave Core branch or commit matching the supplied Android sources
+        required: true
+        type: string
+        default: master
+      build_type:
+        description: Brave build configuration
+        required: true
+        type: choice
+        options: [Debug, Release]
+        default: Debug
+jobs:
+  build-apk:
+    # Brave/Chromium Android initialization downloads a very large source tree
+    # and needs a provisioned Linux runner with the official build prerequisites.
+    runs-on: [self-hosted, linux, x64, brave-android-builder]
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: migration-bundle
+      - uses: actions/checkout@v4
+        with:
+          repository: brave/brave-core
+          path: src/brave
+          ref: ${{ inputs.brave_core_ref }}
+          fetch-depth: 1
+      - name: Install Node and pnpm
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Enable pnpm
+        run: corepack enable
+      - name: Install Brave build dependencies
+        working-directory: src/brave
+        run: pnpm install --frozen-lockfile
+      - name: Initialize full Chromium and Android build dependencies
+        working-directory: src/brave
+        run: pnpm run init --target_os=android --target_arch=${{ inputs.target_arch }}
+      - name: Apply Rust migration
+        run: |
+          python3 migration-bundle/scripts/apply_migration.py \
+            --bundle "$GITHUB_WORKSPACE/migration-bundle" \
+            --brave-core "$GITHUB_WORKSPACE/src/brave" \
+            --chromium "$GITHUB_WORKSPACE/src"
+      - name: Build APK
+        working-directory: src/brave
+        run: pnpm run build ${{ inputs.build_type }} --target_os=android --target_arch=${{ inputs.target_arch }} --target_android_output_format=apk
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: brave-android-${{ inputs.build_type }}-${{ inputs.target_arch }}
+          path: src/out/android_${{ inputs.build_type }}_${{ inputs.target_arch }}/apks/*.apk
+          if-no-files-found: error
+          retention-days: 14
