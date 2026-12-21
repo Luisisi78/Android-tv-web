@@ -41,7 +41,7 @@ cp -r app/src/main/res/* build-apk/res/
 "$BT/aapt2" compile --dir build-apk/res -o build-apk/res.zip
 "$BT/aapt2" link -o build-apk/base.apk -I "$PLATFORM/android.jar" \
   --manifest app/src/main/AndroidManifest.xml build-apk/res.zip \
-  --min-sdk-version 26 --target-sdk-version 34 --version-code 1 --version-name 1.0
+  --min-sdk-version 26 --target-sdk-version 34 --version-code 2 --version-name 1.1
 
 find app/src/main/java -name '*.java' > build-apk/sources.txt
 javac --release 8 -cp "$PLATFORM/android.jar" -d build-apk/classes @build-apk/sources.txt
@@ -63,7 +63,7 @@ package() {
     cp "build-apk/staging/lib/$abi/libbrave_android_rust_core.so" "build-apk/pkg/lib/$abi/"
     (cd build-apk/pkg && zip -q -0 app.apk "lib/$abi/libbrave_android_rust_core.so")
   done
-  "$BT/zipalign" -f 4 build-apk/pkg/app.apk "build-apk/${name}-aligned.apk"
+  "$BT/zipalign" -f -p 4 build-apk/pkg/app.apk "build-apk/${name}-aligned.apk"
   "$BT/apksigner" sign --ks build-apk/debug.keystore --ks-pass pass:android \
     --key-pass pass:android --out "dist/${name}.apk" "build-apk/${name}-aligned.apk"
   "$BT/apksigner" verify "dist/${name}.apk"

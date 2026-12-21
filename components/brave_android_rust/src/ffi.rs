@@ -49,9 +49,9 @@ pub unsafe extern "C" fn brave_android_rust_string_free(value: *mut c_char) {
     }
 }
 
-/// JNI: com.rusttv.brave.RustCore.shouldBlock(url, pageUrl)
+/// JNI: com.rusttv.brave.RustCore.nativeShouldBlock(url, pageUrl)
 #[no_mangle]
-pub extern "system" fn Java_com_rusttv_brave_RustCore_shouldBlock(
+pub extern "system" fn Java_com_rusttv_brave_RustCore_nativeShouldBlock(
     mut env: jni::JNIEnv,
     _class: jni::objects::JClass,
     url: jni::objects::JString,
@@ -65,9 +65,9 @@ pub extern "system" fn Java_com_rusttv_brave_RustCore_shouldBlock(
     adblock::should_block(&url, &page) as jni::sys::jboolean
 }
 
-/// JNI: com.rusttv.brave.RustCore.blockedDomainCount()
+/// JNI: com.rusttv.brave.RustCore.nativeBlockedDomainCount()
 #[no_mangle]
-pub extern "system" fn Java_com_rusttv_brave_RustCore_blockedDomainCount(
+pub extern "system" fn Java_com_rusttv_brave_RustCore_nativeBlockedDomainCount(
     _env: jni::JNIEnv,
     _class: jni::objects::JClass,
 ) -> jni::sys::jint {

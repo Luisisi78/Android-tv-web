@@ -41,7 +41,7 @@ public class MainActivity extends Activity {
     private View customView;
     private WebChromeClient.CustomViewCallback customCallback;
 
-    private WebView web() { return tabs.get(current); }
+    private WebView web() { return tabs.isEmpty() ? null : tabs.get(Math.min(current, tabs.size() - 1)); }
 
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
@@ -79,7 +79,11 @@ public class MainActivity extends Activity {
         String start = HOME;
         Intent intent = getIntent();
         if (intent != null && intent.getData() != null) start = intent.getData().toString();
-        newTab(start);
+        try {
+            newTab(start);
+        } catch (Throwable e) {
+            status.setText("Error al iniciar WebView: " + e);
+        }
         updateStatus();
     }
 
@@ -226,13 +230,13 @@ public class MainActivity extends Activity {
         if (tabsBtn != null) tabsBtn.setText(String.valueOf(tabs.size()));
         status.setText("Pestana " + (current + 1) + "/" + tabs.size()
             + "  |  anuncios/trackers bloqueados: " + blocked
-            + "  |  Rust Core: " + domains + " dominios"
+            + "  |  Rust Core" + (RustCore.isAvailable() ? "" : " (fallback)") + ": " + domains + " dominios"
             + (desktop ? "  |  desktop" : ""));
     }
 
     @Override public void onBackPressed() {
-        if (customView != null) { web().getWebChromeClient().onHideCustomView(); return; }
-        if (web().canGoBack()) { web().goBack(); return; }
+        if (customView != null && web() != null) { web().getWebChromeClient().onHideCustomView(); return; }
+        if (web() != null && web().canGoBack()) { web().goBack(); return; }
         if (tabs.size() > 1) { closeTab(); return; }
         super.onBackPressed();
     }
