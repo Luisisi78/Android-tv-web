@@ -1,0 +1,31 @@
+# Copyright (c) 2026 The Brave Authors. All rights reserved.
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0.
+
+import("//brave/build/cargo.gni")
+
+# Rust native code linked into libchrome. The public C ABI is intentionally
+# narrow; Android/JNI callers must be added through Chromium's generated JNI
+# registration rather than exporting arbitrary JNI symbols from Rust.
+rust_ffi("brave_android_rust_core") {
+  shared_library_define = "BRAVE_ANDROID_RUST_SHARED_LIBRARY"
+  implementation_define = "BRAVE_ANDROID_RUST_IMPLEMENTATION"
+
+  sources = [
+    "src/lib.h",
+    "src/wrapper.cc",
+    "src/wrapper.h",
+  ]
+
+  # JNI Zero generates this header from Brave's android Java source list.
+  deps = [ "//chrome/android:chrome_jni_headers" ]
+}
+
+rust_crate("rust_lib") {
+  inputs = [
+    "Cargo.toml",
+    "src/lib.rs",
+    "src/ffi.rs",
+    "src/wallet_validation.rs",
+  ]
+}

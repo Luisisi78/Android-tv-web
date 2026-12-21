@@ -1,0 +1,13 @@
+/target/
+**/target/
+node_modules/
+*.apk
+*.aab
+*.so
+*.dylib
+*.dll
+*.o
+*.obj
+*.class
+*.pyc
+__pycache__/
