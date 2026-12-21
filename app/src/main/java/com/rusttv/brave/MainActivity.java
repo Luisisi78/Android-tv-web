@@ -45,6 +45,20 @@ public class MainActivity extends Activity {
 
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
+        try { init(); } catch (Throwable e) { showFatal(e); }
+    }
+
+    private void showFatal(Throwable e) {
+        TextView t = new TextView(this);
+        t.setTextColor(Color.WHITE);
+        t.setBackgroundColor(Color.rgb(17, 17, 17));
+        t.setPadding(32, 32, 32, 32);
+        t.setText("BraveRust no pudo iniciar:\n\n" + e + "\n\n"
+            + android.util.Log.getStackTraceString(e));
+        setContentView(t);
+    }
+
+    private void init() {
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setBackgroundColor(Color.rgb(17, 17, 17));
@@ -79,11 +93,12 @@ public class MainActivity extends Activity {
         String start = HOME;
         Intent intent = getIntent();
         if (intent != null && intent.getData() != null) start = intent.getData().toString();
-        try {
-            newTab(start);
-        } catch (Throwable e) {
-            status.setText("Error al iniciar WebView: " + e);
-        }
+        final String startUrl = start;
+        root.post(() -> {
+            try { newTab(startUrl); }
+            catch (Throwable e) { status.setText("Error al iniciar WebView: " + e); }
+            updateStatus();
+        });
         updateStatus();
     }
 

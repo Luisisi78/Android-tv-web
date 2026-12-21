@@ -6,7 +6,8 @@ cd "$ROOT"
 : "${ANDROID_HOME:?ANDROID_HOME requerido}"
 NDK="${ANDROID_NDK_HOME:-$(ls -d "$ANDROID_HOME"/ndk/* 2>/dev/null | sort -V | tail -1)}"
 BT="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)"
-PLATFORM="$(ls -d "$ANDROID_HOME"/platforms/android-* | sort -V | tail -1)"
+PLATFORM="$ANDROID_HOME/platforms/android-34"
+[ -f "$PLATFORM/android.jar" ] || PLATFORM="$(ls -d "$ANDROID_HOME"/platforms/android-3[0-9] | sort -V | tail -1)"
 API=26
 TOOLCHAIN="$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin"
 export PATH="$HOME/.cargo/bin:$PATH"
@@ -41,11 +42,11 @@ cp -r app/src/main/res/* build-apk/res/
 "$BT/aapt2" compile --dir build-apk/res -o build-apk/res.zip
 "$BT/aapt2" link -o build-apk/base.apk -I "$PLATFORM/android.jar" \
   --manifest app/src/main/AndroidManifest.xml build-apk/res.zip \
-  --min-sdk-version 26 --target-sdk-version 34 --version-code 2 --version-name 1.1
+  --min-sdk-version 26 --target-sdk-version 34 --version-code 3 --version-name 1.2
 
 find app/src/main/java -name '*.java' > build-apk/sources.txt
-javac --release 8 -cp "$PLATFORM/android.jar" -d build-apk/classes @build-apk/sources.txt
-"$BT/d8" --lib "$PLATFORM/android.jar" --output build-apk/dex \
+javac -source 8 -target 8 -cp "$PLATFORM/android.jar" -d build-apk/classes @build-apk/sources.txt
+"$BT/d8" --min-api 26 --lib "$PLATFORM/android.jar" --output build-apk/dex \
   $(find build-apk/classes -name '*.class')
 
 keytool -genkeypair -keystore build-apk/debug.keystore -storepass android -keypass android \
